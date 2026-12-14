@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(type === "recovery" ? "/set-password" : "/", requestUrl.origin));
   }
 
-  // Token-hash links support both first-time account confirmation and invitations.
+  // Token-hash links support signup confirmation and password recovery.
   // Destinations are fixed so an email link cannot redirect to an arbitrary site.
-  if (!tokenHash || (type !== "invite" && type !== "signup" && type !== "recovery")) {
+  if (!tokenHash || (type !== "signup" && type !== "recovery")) {
     return NextResponse.redirect(new URL("/login?error=This%20account%20link%20is%20invalid.", requestUrl.origin));
   }
 
@@ -29,5 +29,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=This%20account%20link%20has%20expired%20or%20was%20already%20used.", requestUrl.origin));
   }
 
-  return NextResponse.redirect(new URL(type === "invite" || type === "recovery" ? "/set-password" : "/", requestUrl.origin));
+  return NextResponse.redirect(new URL(type === "recovery" ? "/set-password" : "/", requestUrl.origin));
 }

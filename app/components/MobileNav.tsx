@@ -13,7 +13,7 @@ export function MobileNav({ profile }: { profile: Profile }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const primary = ["/", "/schedule", "/trips/new", "/invoices"];
   const bossLinks: ReadonlyArray<MoreLink> = profile.role === "boss"
-    ? [["/reports", "Reports", "reports"], ["/users", "Team access", "team"], ["/settings", "Settings", "settings"]]
+    ? [["/reports", "Reports", "reports"], ["/users", "Accounts", "team"], ["/settings", "Settings", "settings"]]
     : [];
   const moreLinks: ReadonlyArray<MoreLink> = [
     ["/drivers", "Drivers", "driver"],

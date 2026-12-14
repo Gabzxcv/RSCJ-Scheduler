@@ -1,5 +1,5 @@
--- Allow exactly one public signup to become the initial workspace Boss.
--- After that account exists, team members must be invited by a Boss.
+-- Initial bootstrap: allow the first public signup to become the workspace Boss.
+-- Migration 004 enables subsequent signups as Secretaries.
 
 create or replace function public.can_bootstrap_boss()
 returns boolean

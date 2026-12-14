@@ -492,7 +492,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .security-divider { height: 1px; margin: 14px 0; background: #e9e8f3; }
 .security-note > b { font-size: 9px; }
 .security-note ul { margin: 8px 0 0; padding-left: 17px; }
-.admin-users-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.admin-users-layout { grid-template-columns: minmax(0, 1fr); }
 .admin-users-layout .record-table-panel { padding-bottom: 0; }
 .role-pill { display: inline-flex; padding: 5px 8px; border-radius: 7px; font-size: 8px; font-weight: 700; }
 .role-pill.boss { background: #eeedff; color: #5b53cf; }
@@ -668,7 +668,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .topbar { padding: 0 27px; }
   .app-footer { padding-left: 27px; }
   .record-layout { grid-template-columns: minmax(0, 1fr) 285px; }
-  .admin-users-layout { grid-template-columns: minmax(0, 1fr) 275px; }
+  .admin-users-layout { grid-template-columns: minmax(0, 1fr); }
   .filter-row { flex-wrap: wrap; }
   .filter-select { min-width: 100px; }
 }

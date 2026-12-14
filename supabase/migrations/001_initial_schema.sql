@@ -28,8 +28,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- This initial migration blocks public sign-ups. Migration 003 adds a guarded
-  -- one-time bootstrap for the first Boss account; later members must be invited.
+  -- This initial migration blocks public sign-ups. Migrations 003 and 004 add
+  -- a first-Boss bootstrap followed by ordinary Secretary registrations.
   if new.invited_at is null and coalesce(new.raw_app_meta_data ->> 'role', '') not in ('boss', 'secretary') then
     return new;
   end if;

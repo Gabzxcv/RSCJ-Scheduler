@@ -33,14 +33,6 @@ export async function signUpAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { data: canBootstrap, error: bootstrapError } = await supabase.rpc("can_bootstrap_boss");
-  if (bootstrapError) {
-    redirect(`/signup?error=${encodeURIComponent("First-time signup is not configured. Apply migration 003_public_signup_bootstrap.sql, then try again.")}`);
-  }
-  if (!canBootstrap) {
-    redirect("/signup");
-  }
-
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -91,7 +83,7 @@ export async function setPasswordAction(formData: FormData) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?error=${encodeURIComponent("Your password setup or reset link has expired. Request a new reset link or ask the Boss to send a new invitation.")}`);
+  if (!user) redirect(`/login?error=${encodeURIComponent("Your password setup or reset link has expired. Request a new reset link or contact the Boss for help.")}`);
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect(`/set-password?error=${encodeURIComponent(error.message)}`);

@@ -126,27 +126,6 @@ export async function updateSettingsAction(_previous: ActionState, formData: For
   return { success: "Settings saved." };
 }
 
-export async function inviteWorkspaceUserAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  await requireProfile(["boss"]);
-  const email = value(formData, "email").toLowerCase();
-  const display_name = value(formData, "display_name");
-  const role = value(formData, "role");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address." };
-  if (!display_name) return { error: "Enter the person's name." };
-  if (!["boss", "secretary"].includes(role)) return { error: "Choose a valid access role." };
-  try {
-    const admin = createAdminClient();
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: display_name } });
-    if (error) return { error: error.message };
-    const { error: profileError } = await admin.from("profiles").upsert({ id: data.user.id, email, display_name, role });
-    if (profileError) return { error: `Invitation was sent, but the profile could not be saved: ${profileError.message}` };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not send invitation." };
-  }
-  revalidatePath("/users");
-  return { success: "Invitation sent." };
-}
-
 export async function updateWorkspaceUserRoleAction(formData: FormData) {
   const { user } = await requireProfile(["boss"]);
   const id = value(formData, "user_id");

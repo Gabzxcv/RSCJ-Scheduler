@@ -13,7 +13,7 @@ The application expects a configured Supabase project. It does not fall back to 
 
 ## Included features
 
-- First-time signup for the single initial Boss, password sign-in and recovery, and Boss-managed invitations for Secretary accounts.
+- Self-service email/password signup and recovery. The first account is Boss; later signups are Secretaries.
 - Day, week, and month schedule views, with driver, vehicle, and status filters.
 - Create, edit, duplicate, cancel, and complete trips; assign multiple drivers and one vehicle.
 - Server-side checks prevent overlapping bookings for a driver or vehicle, including simultaneous saves; driver time-off, service status, and vehicle capacity are checked before saving too.
@@ -34,12 +34,12 @@ The application expects a configured Supabase project. It does not fall back to 
 - **Trips:** tap to call the client or driver, open pickup/destination in Apple or Google Maps, and share a trip summary to Messages, WhatsApp, Viber, or Mail. The trip form fills the return time, highlights and disables booked or unavailable drivers, and keeps what you typed if a save is rejected.
 - **Invoices:** Share PDF (opens the share sheet with the PDF attached), Download PDF, Email/Text client, one-tap Mark paid, edit drafts, duplicate, and CSV export for your accountant. Put GCash or bank details in the invoice Notes; they print on the PDF.
 
-The phone and tablet features need no extra setup. First-time signup requires migration `003_public_signup_bootstrap.sql` and `NEXT_PUBLIC_SITE_URL`.
+The phone and tablet features need no extra setup. Self-service signup requires migrations `003_public_signup_bootstrap.sql` and `004_self_service_signup.sql`, plus `NEXT_PUBLIC_SITE_URL`.
 
 ## Run locally
 
-1. Create a Supabase project and run `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_invoices.sql`, and `supabase/migrations/003_public_signup_bootstrap.sql` in its SQL Editor. For an existing project, run only migrations it has not already applied.
-2. Temporarily enable public sign-ups in Supabase Auth settings. The signup page creates the first Boss profile only; after that, the Boss invites the Secretary from Team access. Disable public sign-ups after the first Boss account is created.
+1. Create a Supabase project and run `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_invoices.sql`, `supabase/migrations/003_public_signup_bootstrap.sql`, and `supabase/migrations/004_self_service_signup.sql` in its SQL Editor. For an existing project, run only migrations it has not already applied.
+2. Enable email sign-ups in Supabase Auth settings. Anyone using the private app can create an account; the first account becomes Boss and later accounts become Secretaries. The sign-up form does not let users choose or promote their role.
 3. Copy `.env.example` to `.env.local`. Set the Supabase project URL, publishable key, `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, and server-only secret key. Find the Supabase keys in the project's **Connect / API Keys** settings. `SUPABASE_SERVICE_ROLE_KEY` can hold the current `sb_secret_...` key or the legacy `service_role` key; never expose it with a `NEXT_PUBLIC_` variable.
 4. In Supabase **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the allowed redirect URLs.
 5. Install and start the app:
@@ -49,15 +49,9 @@ The phone and tablet features need no extra setup. First-time signup requires mi
    npm run dev
    ```
 
-   Visit `http://localhost:3000/signup` and create the first Boss account. If email confirmation is enabled, follow the confirmation link before signing in.
+   Visit `http://localhost:3000/signup` to create an account. If email confirmation is enabled, follow the confirmation link before signing in.
 6. Optional: run `supabase/seed.sql` in the SQL Editor to add clearly marked sample data. Sample phone numbers and clients are placeholders; replace or remove them before real operations.
-7. Set the Supabase **Authentication → Email Templates → Invite user** link to the app's `/auth/confirm` endpoint. Use this link in the template:
-
-   ```html
-   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Accept invitation</a>
-   ```
-
-   This sends the invitation through a server-side confirmation route, then lets the invited user choose a password at `/set-password`. Set the Supabase **Confirm signup** template to use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup">Confirm account</a>` and **Reset Password** to use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. Configure custom SMTP for reliable email delivery.
+7. Set the Supabase **Confirm signup** template to use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup">Confirm account</a>` and **Reset Password** to use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. Configure custom SMTP for reliable email delivery.
 
 ## Deploy to Vercel
 
@@ -74,7 +68,7 @@ The phone and tablet features need no extra setup. First-time signup requires mi
    | `CRON_SECRET` | Long random secret for scheduled reminders | Server only; Vercel sends it to the scheduled route |
 
 4. Deploy. In Supabase **Authentication → URL Configuration**, set the Site URL to the production Vercel domain and add `http://localhost:3000/**` plus your production app URL to the redirect allow-list. Add Vercel preview URLs only if you plan to sign in on previews. Keep `NEXT_PUBLIC_SITE_URL` aligned with the app's active origin.
-5. Sign in as the boss, set the business name and time zone, add real drivers and vehicles, and invite the secretary.
+5. Create accounts from the sign-up screen. The first account is Boss; later accounts are Secretaries. The Boss can manage roles and access on the Accounts page.
 6. Run `supabase/migrations/002_invoices.sql` in the production Supabase project's SQL Editor before using invoices. If the project already has `001_initial_schema.sql`, do not rerun it.
 7. Remove sample data before entering live operations. The sample rows are labeled and use `SAMPLE-` plates.
 8. If reminders are wanted, set `CRON_SECRET` in Vercel. The included Vercel cron adds an in-app reminder at 7 a.m. Manila time for scheduled or confirmed trips departing in the next 24 hours. Each user can switch reminders on or off in Notifications.
@@ -84,7 +78,7 @@ Vercel's current Next.js deployment guide: [vercel.com/docs/frameworks/full-stac
 ## Database security and backups
 
 - All application tables have PostgreSQL row-level security enabled. Only authenticated profiles with the boss or secretary role can access operational records.
-- The role lookup is performed by a restricted database function. The service role key is used only in a server-side module for invitations and access changes.
+- The role lookup is performed by a restricted database function. The service role key is used only in a server-side module for role and access changes.
 - Trip writes run through a PostgreSQL function. Conflict checks and the activity-history insert happen in the same transaction. A transaction lock prevents simultaneous saves from both accepting the same conflicting assignment.
 - Use the backup and point-in-time recovery options available for your Supabase plan. Before schema changes, keep a separate database dump using the Supabase CLI and store it outside the application repository. Verify that a restore is possible before relying on a backup.
 - Do not use sample records for dispatching or customer contact.

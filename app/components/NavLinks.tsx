@@ -18,7 +18,7 @@ const mainLinks: ReadonlyArray<NavItem> = [
 
 const bossLinks: ReadonlyArray<NavItem> = [
   ["/reports", "Reports", "reports"],
-  ["/users", "Team access", "team"],
+  ["/users", "Accounts", "team"],
   ["/settings", "Settings", "settings"],
 ];
 
