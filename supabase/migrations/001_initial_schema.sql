@@ -28,8 +28,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- Public sign-ups receive no workspace profile and therefore cannot read business records.
-  -- Invitations or accounts explicitly provisioned by an Auth admin are eligible.
+  -- This initial migration blocks public sign-ups. Migration 003 adds a guarded
+  -- one-time bootstrap for the first Boss account; later members must be invited.
   if new.invited_at is null and coalesce(new.raw_app_meta_data ->> 'role', '') not in ('boss', 'secretary') then
     return new;
   end if;

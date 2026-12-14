@@ -2,19 +2,9 @@
 
 ## 1. Configure Supabase
 
-Create a Supabase project, then run `supabase/migrations/001_initial_schema.sql` followed by `supabase/migrations/002_invoices.sql` in the SQL Editor. The first migration creates the user profiles, driver and vehicle records, trip assignments, time-off records, settings, role policies, and trip save function. The second adds invoice storage and workspace access policies. For an existing project that already has migration 001, run only migration 002.
+Create a Supabase project, then run `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_invoices.sql`, and `supabase/migrations/003_public_signup_bootstrap.sql` in the SQL Editor. For an existing project, run only migrations it has not already applied.
 
-Disable public sign-ups in Supabase Auth settings. Create the first user in **Authentication → Users**, then create its boss profile from the SQL Editor:
-
-```sql
-insert into public.profiles(id, email, display_name, role)
-select id, email, 'Boss name', 'boss'
-from auth.users
-where email = 'boss@your-company.com'
-on conflict (id) do update set role = 'boss', display_name = excluded.display_name;
-```
-
-The app does not provide public sign-up. The database trigger grants workspace profiles only to invited or explicitly provisioned users. The boss invites the secretary in the Team access screen. Configure the Supabase Site URL and allowed redirect URLs before sending invitations. The invitation link must pass through the app's server-side confirmation route so the session is written to a secure cookie.
+Temporarily enable public sign-ups in Supabase Auth settings, then open `/signup` to create the first Boss account. The database trigger allows only the first public signup to receive a workspace profile and serializes simultaneous first-time registrations. Once the Boss account is created, turn public sign-ups off; the Boss can invite the Secretary from Team access. Configure the Supabase Site URL and allowed redirect URLs before confirming the first account or sending invitations. Email confirmation and invitation links pass through the app's fixed server-side confirmation route.
 
 To load the example data, run `supabase/seed.sql` after the first boss profile exists. It is optional and safe to omit. Do not use its placeholder passengers, contacts, or plate numbers for live dispatch.
 
@@ -24,6 +14,7 @@ Copy `.env.example` to `.env.local` for local work. In Vercel, enter the same va
 
 - `NEXT_PUBLIC_SUPABASE_URL`: project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: public client key. Row-level security protects the database.
+- `NEXT_PUBLIC_SITE_URL`: app origin used for signup confirmation links, such as `http://localhost:3000` locally or the Vercel app URL in deployment.
 - `SUPABASE_SERVICE_ROLE_KEY`: secret key for boss account invitations and role/access changes. Use the current Supabase `sb_secret_...` key or the legacy `service_role` key. Keep it server-only and rotate it if exposed.
 - `CRON_SECRET`: long random server-only value used to authorize Vercel's daily reminder job. Optional reminders are in-app, not email or push notifications.
 
@@ -31,7 +22,7 @@ Do not commit `.env.local`, database passwords, or service-role keys. `.gitignor
 
 ## 3. Deploy
 
-Push the code to a private Git repository and import it in Vercel. Vercel detects Next.js automatically. Set all four variables for Production and Preview, then deploy. Set the Supabase Auth Site URL to the production domain and add the production domain and `http://localhost:3000/**` to the redirect allow-list.
+Push the code to a private Git repository and import it in Vercel. Vercel detects Next.js automatically. Set the required variables for Production and Preview, then deploy. Set `NEXT_PUBLIC_SITE_URL` and the Supabase Auth Site URL to the production domain, and add the production domain and `http://localhost:3000/**` to the redirect allow-list.
 
 In Supabase **Authentication → Email Templates → Invite user**, use this link for the invitation button:
 
@@ -40,6 +31,10 @@ In Supabase **Authentication → Email Templates → Invite user**, use this lin
 ```
 
 The route verifies the invite and sends the new user to `/set-password`. Set the Site URL to the production app address before sending invitations, and configure custom SMTP for reliable delivery.
+
+For **Authentication → Email Templates → Confirm signup**, use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup">Confirm account</a>` if you want email verification to return through the app. The confirmation route also accepts Supabase's default PKCE `code` callback.
+
+For **Authentication → Email Templates → Reset Password**, use `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. The verified recovery session opens `/set-password` to save the new password.
 
 The app uses dynamic, authenticated server rendering. User and trip data are fetched through the signed-in Supabase session, with authorization enforced again by database policies and the trip save function. `vercel.json` runs the reminder job at 23:00 UTC (7:00 a.m. in Manila); the user preference is controlled in Notifications.
 
@@ -73,7 +68,7 @@ This app has no public catalog or landing pages that can benefit from SSG/ISR to
 
 ### Security headers, install icon, and CI
 
-`next.config.ts` sends standard security headers (HSTS, frame, content-type, referrer, and permissions policies). The home-screen icon, manifest, and offline page live in `app/` and `public/`. The included GitHub Actions workflow (`.github/workflows/ci.yml`) runs type checks, lint, tests, and a build on every push; it uses placeholder Supabase values and needs no secrets.
+`next.config.ts` sends standard security headers (HSTS, frame, content-type, referrer, and permissions policies). The home-screen icon, manifest, and offline page live in `app/` and `public/`. The included GitHub Actions workflow (`.github/workflows/ci.yml`) runs type checks, tests, and a build on every push; it uses placeholder Supabase values and needs no secrets.
 
 ## 5. Backups and recovery
 

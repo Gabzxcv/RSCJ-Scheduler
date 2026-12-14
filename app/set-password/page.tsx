@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SetPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { user, profile } = await getSignedInProfile();
-  if (!user) redirect("/login?error=Open%20the%20invitation%20link%20from%20your%20email%20first.");
+  if (!user) redirect("/login?error=Open%20the%20password%20setup%20or%20reset%20link%20from%20your%20email%20first.");
   if (!profile) redirect("/login?unlinked=1");
   const { error } = await searchParams;
 

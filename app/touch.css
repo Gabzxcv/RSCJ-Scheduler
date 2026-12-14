@@ -156,7 +156,9 @@
   .login-panel > .muted { font-size: 13.5px; }
   .login-form label { font-size: 12.5px; }
   .login-form input { font-size: 13px; }
+  .forgot-password-link { font-size: 12px; }
   .login-foot { font-size: 12px; }
+  .signup-login-link { font-size: 12px; }
   .invoice-metric > span { font-size: 13px; }
   .invoice-metric > small { font-size: 12px; }
   .invoice-search, .invoice-filter-status { font-size: 12px; }

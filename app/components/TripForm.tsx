@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Driver, DriverAvailability, Trip, TripStatus, Vehicle } from "@/lib/types";
 import { localDateTimeToIso, toDateTimeLocal } from "@/lib/time";
 import { saveTripAction } from "@/app/actions/trips";
@@ -58,7 +58,7 @@ export function TripForm({ trip, copyMode = false, drivers, vehicles, trips, ava
   // Who and what is already booked (or on leave) during the chosen time.
   const busy = useMemo(() => {
     const drivers = new Set<string>(), vehicles = new Set<string>(), off = new Set<string>();
-    if (!startLocal || !returnLocal) return { drivers, vehicles, off };
+    if (!startLocal || !returnLocal || !["scheduled", "confirmed", "in_progress"].includes(status)) return { drivers, vehicles, off };
     let start: number, end: number;
     try { start = new Date(localDateTimeToIso(startLocal, timezone)).getTime(); end = new Date(localDateTimeToIso(returnLocal, timezone)).getTime(); } catch { return { drivers, vehicles, off }; }
     if (!(end > start)) return { drivers, vehicles, off };
@@ -71,7 +71,21 @@ export function TripForm({ trip, copyMode = false, drivers, vehicles, trips, ava
     }
     for (const item of availability) if (new Date(item.starts_at).getTime() < end && new Date(item.ends_at).getTime() > start) off.add(item.driver_id);
     return { drivers, vehicles, off };
-  }, [startLocal, returnLocal, trips, availability, trip?.id, timezone]);
+  }, [startLocal, returnLocal, trips, availability, trip?.id, timezone, status]);
+
+  const unavailableDriverIds = useMemo(
+    () => new Set([...busy.drivers, ...busy.off]),
+    [busy.drivers, busy.off],
+  );
+
+  // If a time change makes a previously selected driver unavailable, remove that
+  // selection so a disabled checkbox cannot remain part of the submitted trip.
+  useEffect(() => {
+    setDriverIds((selected) => {
+      const available = selected.filter((id) => !unavailableDriverIds.has(id));
+      return available.length === selected.length ? selected : available;
+    });
+  }, [unavailableDriverIds]);
 
   const canAssignVehicle = vehicles.some((vehicle) => vehicle.service_status === "available");
   const activeDrivers = drivers.filter((driver) => driver.employment_status === "active");
@@ -92,7 +106,17 @@ export function TripForm({ trip, copyMode = false, drivers, vehicles, trips, ava
       <label>Departure <span className="required">*</span><input name="starts_at_local" type="datetime-local" value={startLocal} onChange={(event) => changeStart(event.target.value)} required /></label>
       <label>Estimated return <span className="required">*</span><input name="estimated_return_local" type="datetime-local" value={returnLocal} onChange={(event) => setReturnLocal(event.target.value)} required /></label>
     </div>
-    <div className="assignment-layout"><div className="assignment-field"><div className="field-title">Assign driver(s) <span className="required">*</span><small>Choose one or more</small></div>{activeDrivers.length ? <div className="driver-options">{activeDrivers.map((driver) => <label className="driver-option" key={driver.id}><input type="checkbox" name="driver_ids" value={driver.id} checked={driverIds.includes(driver.id)} onChange={(event) => setDriverIds((previous) => event.target.checked ? [...previous, driver.id] : previous.filter((id) => id !== driver.id))} /><span className="option-check">✓</span><span className="driver-option-copy"><b>{driver.full_name}</b><small className={busy.drivers.has(driver.id) || busy.off.has(driver.id) ? "option-busy" : undefined}>{busy.off.has(driver.id) ? "On leave then" : busy.drivers.has(driver.id) ? "Busy at this time" : driver.phone || "No phone saved"}</small></span></label>)}</div> : <div className="empty-assignment">No active drivers yet. <Link href="/drivers">Add a driver →</Link></div>}</div>
+    <div className="assignment-layout"><div className="assignment-field"><div className="field-title">Assign driver(s) <span className="required">*</span><small id="driver-availability-help">Choose one or more. Drivers who are booked or on leave are highlighted and cannot be selected.</small></div>{activeDrivers.length ? <div className="driver-options">{activeDrivers.map((driver) => {
+      const isOnLeave = busy.off.has(driver.id);
+      const isBooked = busy.drivers.has(driver.id);
+      const isUnavailable = isOnLeave || isBooked;
+      const unavailableReason = isOnLeave ? "Marked unavailable for these trip times" : "Assigned to another overlapping trip";
+      return <label className={`driver-option${isUnavailable ? ` driver-option-unavailable ${isOnLeave ? "leave" : "booked"}` : ""}`} key={driver.id} aria-disabled={isUnavailable}>
+        <input type="checkbox" name="driver_ids" value={driver.id} checked={driverIds.includes(driver.id)} disabled={isUnavailable} aria-describedby="driver-availability-help" onChange={(event) => setDriverIds((previous) => event.target.checked ? [...previous, driver.id] : previous.filter((id) => id !== driver.id))} />
+        <span className="option-check" aria-hidden="true">{isUnavailable ? "×" : "✓"}</span>
+        <span className="driver-option-copy"><span className="driver-option-heading"><b>{driver.full_name}</b>{isUnavailable && <span className="driver-option-status">{isOnLeave ? "ON LEAVE" : "BOOKED"}</span>}</span><small>{isUnavailable ? unavailableReason : driver.phone || "No phone saved"}</small></span>
+      </label>;
+    })}</div> : <div className="empty-assignment">No active drivers yet. <Link href="/drivers">Add a driver →</Link></div>}</div>
       <div className="assignment-field"><label className="field-title" htmlFor="vehicle-id">Vehicle <span className="required">*</span><small>Must be available</small></label><select id="vehicle-id" name="vehicle_id" value={vehicleId} onChange={(event) => setVehicleId(event.target.value)} required><option value="">Choose a vehicle</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id} disabled={vehicle.service_status !== "available"}>{vehicle.label} · {vehicle.plate_number} · {vehicle.capacity} seats{vehicle.service_status === "available" ? (busy.vehicles.has(vehicle.id) ? " — busy at this time" : "") : ` (${vehicle.service_status.replaceAll("_", " ")})`}</option>)}</select>{!canAssignVehicle && <div className="empty-assignment">No available vehicles. <Link href="/vehicles">Check fleet status →</Link></div>}</div></div>
     </section>
 
